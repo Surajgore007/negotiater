@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilingual Legal Negotiator</title>
+    <style>
+        :root {
+            --primary-bg: #f8f9fa;
+            --panel-bg: #ffffff;
+            --text-color: #2c3e50;
+            --border-color: #dee2e6;
+            --party-a-color: #e3f2fd;
+            --party-b-color: #fce4ec;
+            --mediator-color: #fff3cd;
+            --accent-color: #34495e;
+            --success-color: #27ae60;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        #config-status {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        #settings-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Main Layout */
+        main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .party-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            position: relative;
+        }
+
+        .party-panel:last-child {
+            border-right: none;
+        }
+
+        .panel-header {
+            padding: 15px;
+            background: #f1f3f5;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            background: #f8f9fa;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        button.send-btn {
+            padding: 10px 20px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button.send-btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        /* Message Bubbles */
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 10px;
+            position: relative;
+            line-height: 1.4;
+        }
+
+        .message.self {
+            align-self: flex-end;
+            background-color: var(--party-a-color);
+            /* Corrected dynamically via JS */
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.other {
+            align-self: flex-start;
+            background-color: #f1f1f1;
+            border-bottom-left-radius: 2px;
+            font-style: italic;
+            color: #555;
+        }
+
+        .translation-tag {
+            font-size: 0.75rem;
+            color: #888;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        /* Mediator Panel (Overlay or Center) */
+        #mediator-panel {
+            width: 300px;
+            background: #fff8e1;
+            border-left: 1px solid #ffe0b2;
+            border-right: 1px solid #ffe0b2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #mediator-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .mediator-msg {
+            background: white;
+            border: 1px solid #ffe0b2;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .mediator-msg h4 {
+            margin: 0 0 5px 0;
+            color: #f57c00;
+            font-size: 0.95rem;
+        }
+
+        #mediator-actions {
+            padding: 15px;
+            border-top: 1px solid #ffe0b2;
+            text-align: center;
+        }
+
+        #summon-mediator-btn {
+            background: #fb8c00;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            /* Hidden by default */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 500px;
+            max-width: 90%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal h2 {
+            margin-top: 0;
+            color: var(--accent-color);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .form-col {
+            flex: 1;
+        }
+
+        select,
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        #save-config-btn {
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .error-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #d32f2f;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            z-index: 2000;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>⚖️ Bilingual Legal Negotiator</h1>
+        <div id="config-status">Configuring...</div>
+        <button id="settings-btn">⚙️ Settings</button>
+    </header>
+
+    <main>
+        <!-- Party A Panel -->
+        <section class="party-panel" id="panel-a">
+            <div class="panel-header">
+                <span id="name-a-display">Party A</span>
+                <span id="lang-a-display" class="badge">English</span>
+            </div>
+            <div class="chat-area" id="chat-a">
+                <div class="message other">System: Waiting for negotiation to start...</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="input-a" placeholder="Type your offer/demand..." autocomplete="off">
+                <button class="send-btn" id="send-a">Send</button>
+            </div>
+        </section>
+
+        <!-- Mediator Panel -->
+        <section id="mediator-panel">
+            <div class="panel-header" style="background: #fff8e1;">
+                <span>🤖 AI Mediator</span>
+            </div>
+            <div id="mediator-messages">
+                <div class="mediator-msg">
+                    <h4>Mediator Bot</h4>
+                    I will observe the conversation and offer suggestions to help reach a settlement.
+                </div>
+            </div>
+            <div id="mediator-actions">
+                <button id="summon-mediator-btn">💡 Request Suggestion</button>
+            </div>
+        </section>
+
+        <!-- Party B Panel -->
+        <section class="party-panel" id="panel-b">
+            <div class="panel-header">
+                <span id="name-b-display">Party B</span>
+                <span id="lang-b-display" class="badge">Spanish</span>
+            </div>
+            <div class="chat-area" id="chat-b">
+                <div class="message other">System: Waiting for negotiation to start...</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="input-b" placeholder="Type your offer/demand..." autocomplete="off">
+                <button class="send-btn" id="send-b">Send</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Configuration Modal -->
+    <div id="config-modal" class="modal">
+        <div class="modal-content">
+            <h2>Negotiation Setup</h2>
+            <div class="form-row">
+                <div class="form-col">
+                    <h3>Party A (Left)</h3>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="config-name-a" value="Plaintiff">
+                    </div>
+                    <div class="form-group">
+                        <label>Language</label>
+                        <select id="config-lang-a">
+                            <option value="English">English</option>
+                            <option value="Spanish">Spanish</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Chinese">Chinese</option>
+                            <option value="Japanese">Japanese</option>
+                            <option value="Hindi">Hindi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-col">
+                    <h3>Party B (Right)</h3>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="config-name-b" value="Defendant">
+                    </div>
+                    <div class="form-group">
+                        <label>Language</label>
+                        <select id="config-lang-b">
+                            <option value="Spanish" selected>Spanish</option>
+                            <option value="English">English</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Chinese">Chinese</option>
+                            <option value="Japanese">Japanese</option>
+                            <option value="Hindi">Hindi</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Gemini API Key</label>
+                <input type="password" id="config-api-key" placeholder="Paste API Key here (Required)">
+            </div>
+            <div class="modal-footer">
+                <button id="save-config-btn">Start Negotiation</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="error-toast" class="error-toast"></div>
+
+    <script>
+        /**
+         * INITIALIZATION
+         */
+        const DEFAULT_API_KEY = "AIzaSyBO5gUq1xdeJbGzZ0WOpMaF1SgNK-trobk"; // Placeholder or pre-filled
+
+        const state = {
+            apiKey: DEFAULT_API_KEY,
+            partyA: { name: 'Plaintiff', lang: 'English' },
+            partyB: { name: 'Defendant', lang: 'Spanish' },
+            transcript: [] // Stores full conversation history in English for the Mediator
+        };
+
+        const elements = {
+            modal: document.getElementById('config-modal'),
+            saveBtn: document.getElementById('save-config-btn'),
+            settingsBtn: document.getElementById('settings-btn'),
+
+            // Inputs
+            inputA: document.getElementById('input-a'),
+            inputB: document.getElementById('input-b'),
+            btnA: document.getElementById('send-a'),
+            btnB: document.getElementById('send-b'),
+
+            // Displays
+            chatA: document.getElementById('chat-a'),
+            chatB: document.getElementById('chat-b'),
+            mediatorChat: document.getElementById('mediator-messages'),
+
+            // Config Fields
+            confNameA: document.getElementById('config-name-a'),
+            confLangA: document.getElementById('config-lang-a'),
+            confNameB: document.getElementById('config-name-b'),
+            confLangB: document.getElementById('config-lang-b'),
+            confKey: document.getElementById('config-api-key'),
+
+            // Labels
+            lblStatus: document.getElementById('config-status'),
+            lblNameA: document.getElementById('name-a-display'),
+            lblLangA: document.getElementById('lang-a-display'),
+            lblNameB: document.getElementById('name-b-display'),
+            lblLangB: document.getElementById('lang-b-display'),
+
+            errorToast: document.getElementById('error-toast'),
+            mediatorBtn: document.getElementById('summon-mediator-btn')
+        };
+
+        // Show Modal on Load
+        elements.modal.style.display = 'flex';
+        elements.confKey.value = state.apiKey;
+
+        // Save Config
+        elements.saveBtn.addEventListener('click', () => {
+            state.partyA.name = elements.confNameA.value;
+            state.partyA.lang = elements.confLangA.value;
+            state.partyB.name = elements.confNameB.value;
+            state.partyB.lang = elements.confLangB.value;
+
+            const keyInput = elements.confKey.value.trim();
+            if (keyInput.length > 10) state.apiKey = keyInput;
+
+            updateUI();
+            elements.modal.style.display = 'none';
+        });
+
+        elements.settingsBtn.addEventListener('click', () => {
+            elements.modal.style.display = 'flex';
+        });
+
+        function updateUI() {
+            elements.lblNameA.innerText = state.partyA.name;
+            elements.lblLangA.innerText = state.partyA.lang;
+            elements.lblNameB.innerText = state.partyB.name;
+            elements.lblLangB.innerText = state.partyB.lang;
+
+            elements.lblStatus.innerText = `${state.partyA.lang} ↔️ ${state.partyB.lang}`;
+
+            elements.inputA.placeholder = `${state.partyA.name} (${state.partyA.lang})...`;
+            elements.inputB.placeholder = `${state.partyB.name} (${state.partyB.lang})...`;
+        }
+
+        function showError(msg) {
+            elements.errorToast.textContent = msg;
+            elements.errorToast.style.display = 'block';
+            setTimeout(() => elements.errorToast.style.display = 'none', 5000);
+        }
+
+        /**
+         * CHAT LOGIC
+         */
+
+        async function handleSend(sender) {
+            const isPartyA = sender === 'A';
+            const inputEl = isPartyA ? elements.inputA : elements.inputB;
+            const btnEl = isPartyA ? elements.btnA : elements.btnB;
+            const sourceLang = isPartyA ? state.partyA.lang : state.partyB.lang;
+            const targetLang = isPartyA ? state.partyB.lang : state.partyA.lang;
+            const senderName = isPartyA ? state.partyA.name : state.partyB.name;
+
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            // 1. UI: Disable input
+            inputEl.disabled = true;
+            btnEl.disabled = true;
+            btnEl.innerText = "Translating...";
+
+            try {
+                // 2. Add message to Sender's chat (No translation needed)
+                addMessageToChat(isPartyA ? elements.chatA : elements.chatB, text, true, "You");
+
+                // 3. API: Translate
+                const translatedText = await translateText(text, sourceLang, targetLang);
+
+                // 4. Add translated message to Receiver's chat
+                addMessageToChat(isPartyA ? elements.chatB : elements.chatA, translatedText, false, `${senderName} (Translated)`);
+
+                // 5. Update Transcript (Store both original and English translation if possible, for now just original + explanation)
+                state.transcript.push(`${senderName}: ${text} [Translated to ${targetLang}: ${translatedText}]`);
+
+                inputEl.value = "";
+
+                // Auto-trigger mediator every 4 messages
+                if (state.transcript.length % 4 === 0) {
+                    getMediatorSuggestion();
+                }
+
+            } catch (err) {
+                console.error(err);
+                showError("Translation failed: " + err.message);
+                addMessageToChat(isPartyA ? elements.chatA : elements.chatB, text, true, "You (Failed to send)", true);
+            } finally {
+                inputEl.disabled = false;
+                btnEl.disabled = false;
+                btnEl.innerText = "Send";
+                inputEl.focus();
+            }
+        }
+
+        function addMessageToChat(chatContainer, text, isSelf, label, isError = false) {
+            const div = document.createElement('div');
+            div.className = `message ${isSelf ? 'self' : 'other'}`;
+            if (isSelf) div.style.backgroundColor = chatContainer.id === 'chat-a' ? 'var(--party-a-color)' : 'var(--party-b-color)';
+            if (isError) div.style.backgroundColor = '#ffcdd2';
+
+            div.innerHTML = `<span class="translation-tag">${label}</span>${text}`;
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        /**
+         * GEMINI API CALLS
+         */
+        const MODELS_TO_TRY = ["gemini-2.5-flash", "gemini-1.5-flash", "gemini-pro"];
+
+        async function callGemini(prompt) {
+            let lastError = null;
+
+            for (const model of MODELS_TO_TRY) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`;
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }]
+                        })
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 404) continue; // Try next model
+                        const err = await response.json();
+                        throw new Error(err.error?.message || response.statusText);
+                    }
+
+                    const data = await response.json();
+                    return data.candidates[0].content.parts[0].text;
+
+                } catch (e) {
+                    console.warn(`Model ${model} failed`, e);
+                    lastError = e;
+                }
+            }
+            throw lastError || new Error("All API models failed.");
+        }
+
+        async function translateText(text, sourceLang, targetLang) {
+            if (sourceLang === targetLang) return text;
+
+            const prompt = `Translate the following legal negotiation message from ${sourceLang} to ${targetLang}. 
+            Keep the tone professional and accurate. Do not add explanations.
+            
+            Message: "${text}"`;
+
+            return await callGemini(prompt);
+        }
+
+        async function getMediatorSuggestion() {
+            elements.mediatorBtn.innerText = "Analyzing...";
+            elements.mediatorBtn.disabled = true;
+
+            const conversation = state.transcript.join("\n");
+
+            // Add a placeholder message
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'mediator-msg';
+            loadingDiv.innerText = "Thinking...";
+            elements.mediatorChat.appendChild(loadingDiv);
+
+            try {
+                const prompt = `You are a neutral legal mediator aiming to help two parties reach a settlement. 
+                Here is the transcript of their negotiation so far:
+                
+                ${conversation}
+                
+                Identify the core conflict and propose a fair compromise or a question to move the negotiation forward. 
+                Keep it concise (2-3 sentences). Address both parties politely.`;
+
+                const suggestion = await callGemini(prompt);
+
+                loadingDiv.innerHTML = `<h4>💡 Mediator Suggestion</h4>${suggestion}`;
+
+            } catch (err) {
+                loadingDiv.innerText = "Error: " + err.message;
+            } finally {
+                elements.mediatorBtn.innerText = "💡 Request Suggestion";
+                elements.mediatorBtn.disabled = false;
+                elements.mediatorChat.scrollTop = elements.mediatorChat.scrollHeight;
+            }
+        }
+
+        // Event Listeners
+        elements.btnA.addEventListener('click', () => handleSend('A'));
+        elements.inputA.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend('A'); });
+
+        elements.btnB.addEventListener('click', () => handleSend('B'));
+        elements.inputB.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend('B'); });
+
+        elements.mediatorBtn.addEventListener('click', getMediatorSuggestion);
+
+    </script>
+</body>
+
+</html>
